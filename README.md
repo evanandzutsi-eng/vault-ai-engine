@@ -8,6 +8,15 @@ app_port: 8000
 pinned: false
 ---
 
+<div align="center">
+  <a href="https://github.com/evanandzutsi-eng/vault-ai-engine">
+    <img src="https://raw.githubusercontent.com/evanandzutsi-eng/vault-ai-engine/main/public/logo.png"
+         alt="Vault AI Engine Logo"
+         height="60"
+         style="margin-bottom: 1rem;">
+  </a>
+</div>
+
 # 🛡️ Vault AI Engine
 
 **Vault AI Engine** is a high-performance **Prompt Injection Firewall** written in modern C++17. It sits between your users and the main LLM, catching both **direct** and **indirect** prompt-injection attempts before they ever reach the model.
