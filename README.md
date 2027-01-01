@@ -10,7 +10,7 @@ pinned: false
 
 <div align="center">
   <a href="https://github.com/evanandzutsi-eng/vault-ai-engine">
-    <img src="https://raw.githubusercontent.com/evanandzutsi-eng/vault-ai-engine/main/public/logo.png"
+    <img src="https://raw.githubusercontent.com/evanandzutsi-eng/vault-ai-engine/main/public/logo.svg"
          alt="Vault AI Engine Logo"
          height="60"
          style="margin-bottom: 1rem;">
