@@ -1,0 +1,20 @@
+# Render Blueprint for Vault AI Engine
+# Deploy: Render Dashboard -> New + -> Blueprint -> select this repo -> Apply.
+# Docs: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: vault-ai-engine
+    runtime: docker
+    plan: free
+    region: oregon
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    envVars:
+      # Render routes traffic to the port the service listens on.
+      # start.sh maps PORT -> VAULT_PORT, and the binary binds 0.0.0.0:8000.
+      - key: PORT
+        value: "8000"
+      - key: VAULT_HOST
+        value: "0.0.0.0"
