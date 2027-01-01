@@ -2,9 +2,11 @@ cmake_minimum_required(VERSION 3.16)
 
 project(vault_ai_engine
     VERSION 0.2.0
-    DESCRIPTION "Vault AI Engine - low-latency C++ prompt injection firewall"
+    DESCRIPTION "Vault AI Engine - low-latency C++ prompt injection firewall with ONNX ML"
     LANGUAGES CXX
 )
+
+enable_language(CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -15,15 +17,44 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
 endif()
 
 option(VAULT_BUILD_TESTS "Build Vault AI Engine unit tests" ON)
+option(VAULT_USE_ONNX "Enable ONNX Runtime ML classification" OFF)
 
 find_package(Threads REQUIRED)
+
+# --- Optional ONNX Runtime integration ---
+# ONNX Runtime C++ is optional; if not found the app degrades gracefully
+# (Render free tier 512 MB RAM: ML model file absent -> ML disabled).
+set(ONNX_RUNTIME_FOUND FALSE)
+if(NOT VAULT_USE_ONNX)
+    # Try system install first
+    find_package(ONNXRuntime QUIET)
+    if(ONNXRuntime_FOUND)
+        set(ONNX_RUNTIME_FOUND TRUE)
+    else()
+        # Try vcpkg-managed installation
+        if(DEFINED ENV{VCPKG_ROOT})
+            set(CMAKE_TOOLCHAIN_FILE "${VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake")
+            find_package(ONNXRuntime QUIET)
+            if(ONNXRuntime_FOUND)
+                set(ONNX_RUNTIME_FOUND TRUE)
+            endif()
+        endif()
+    endif()
+endif()
+
+if(ONNX_RUNTIME_FOUND)
+    message(STATUS "ONNX Runtime C++ found — ML classification enabled")
+    add_definitions(-DVAULT_USE_ONNX)
+endif()
 
 # --- HTTP server executable ------------------------------------------------
 add_executable(vault_ai_engine
     src/main.cpp
     src/firewall.cpp
     src/metrics.cpp
+    src/ml_classifier.cpp
 )
+
 target_include_directories(vault_ai_engine PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/include
 )

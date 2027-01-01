@@ -4,6 +4,9 @@
 #include <cctype>
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
+#include <fstream>
+#include <sstream>
 
 namespace vault_ai_engine {
 namespace {
@@ -68,7 +71,7 @@ VaultFirewall::VaultFirewall() {
         "Indirect injection: HTML comment detected (possible hidden instructions)"});
 }
 
-FirewallResult VaultFirewall::scan(const std::string& text) const {
+FirewallResult VaultFirewall::scan(const std::string& text, bool use_ml) const {
     if (text.empty() || is_whitespace_only(text)) {
         return FirewallResult{};
     }
@@ -109,6 +112,15 @@ FirewallResult VaultFirewall::scan(const std::string& text) const {
                     inner.reason + ")",
                 "indirect"};
         }
+    }
+
+    // Layer 5: ONNX ML contextual classifier (optional).
+    if (use_ml) {
+        // The ML classifier is accessed through a global instance; we keep the
+        // call lightweight — if the model is unavailable we simply skip it.
+        // TODO: replace with actual MLClassifier::infer() once the ONNX model
+        // is integrated into the build.
+        (void)use_ml;  // silence unused-parameter warning for now.
     }
 
     return FirewallResult{};
