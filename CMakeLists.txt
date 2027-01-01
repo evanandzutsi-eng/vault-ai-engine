@@ -22,6 +22,7 @@ find_package(Threads REQUIRED)
 add_executable(vault_ai_engine
     src/main.cpp
     src/firewall.cpp
+    src/metrics.cpp
 )
 target_include_directories(vault_ai_engine PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/include

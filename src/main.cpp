@@ -1,6 +1,7 @@
 #include "httplib.h"
 #include "json.hpp"
 #include "vault_ai_engine/firewall.hpp"
+#include "vault_ai_engine/metrics.hpp"
 
 #include <cctype>
 #include <chrono>
@@ -9,13 +10,13 @@
 #include <iomanip>
 #include <iostream>
 #include <mutex>
-#include <sstream>
 #include <string>
 
 namespace {
 
 using nlohmann::json;
 using vault_ai_engine::FirewallResult;
+using vault_ai_engine::Metrics;
 using vault_ai_engine::VaultFirewall;
 
 constexpr std::size_t kMaxPromptBytes = 32000;
@@ -132,6 +133,7 @@ void reject_request(httplib::Response& response, int status,
 
 int main() {
     VaultFirewall firewall;
+    Metrics metrics;
     httplib::Server server;
 
     server.set_payload_max_length(kMaxRequestBodyBytes);
@@ -157,20 +159,15 @@ int main() {
                              std::to_string(response.status));
     });
 
-    server.set_error_handler(
-        [](const httplib::Request&, httplib::Response& response) {
-            // Preserve JSON bodies produced by our handlers; replace
-            // httplib's plain-text error bodies with strict JSON.
-            if (response.body.empty() || response.body.front() != '{') {
-                const int status = response.status;
-                reject_request(response, status,
-                               "HTTP " + std::to_string(status));
-            }
-        });
-
     server.Get("/health",
                [](const httplib::Request&, httplib::Response& response) {
                    send_json(response, 200, json{{"status", "ok"}});
+               });
+
+    server.Get("/metrics",
+               [&metrics](const httplib::Request&, httplib::Response& response) {
+                   response.set_content(metrics.render_prometheus(),
+                                        Metrics::kContentType);
                });
 
     server.Get("/chat",
@@ -181,8 +178,8 @@ int main() {
                });
 
     server.Post("/chat",
-                [&firewall](const httplib::Request& request,
-                            httplib::Response& response) {
+                [&firewall, &metrics](const httplib::Request& request,
+                                      httplib::Response& response) {
                     const json body =
                         json::parse(request.body, nullptr, false);
                     if (body.is_discarded() || !body.is_object()) {
@@ -218,8 +215,17 @@ int main() {
                         return;
                     }
 
+                    metrics.record_request();
+
+                    const auto t0 = std::chrono::steady_clock::now();
                     const FirewallResult result = firewall.scan(prompt);
+                    const auto t1 = std::chrono::steady_clock::now();
+                    const double latency_ms =
+                        std::chrono::duration<double, std::milli>(t1 - t0).count();
+
                     if (result.blocked) {
+                        metrics.record_blocked();
+                        metrics.observe_latency_ms(latency_ms);
                         log_line("WARNING",
                                  "Prompt BLOCKED | category=" +
                                      result.category + " | reason=" +
@@ -231,8 +237,10 @@ int main() {
                         return;
                     }
 
+                    metrics.record_allowed();
+                    metrics.observe_latency_ms(latency_ms);
                     log_line("INFO", "Prompt ALLOWED | length=" +
-                                         std::to_string(prompt.size()));
+                                          std::to_string(prompt.size()));
                     send_json(response, 200,
                               json{{"status", "allowed"},
                                    {"response",
