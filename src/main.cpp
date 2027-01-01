@@ -161,9 +161,27 @@ int main() {
             }
         });
 
+    server.Get("/",
+               [](const httplib::Request&, httplib::Response& response) {
+                   send_json(
+                       response, 200,
+                       json{{"service", "vault_ai_engine"},
+                            {"status", "ok"},
+                            {"endpoints",
+                             json{{"health", "GET /health"},
+                                  {"chat", "POST /chat"}}}});
+               });
+
     server.Get("/health",
                [](const httplib::Request&, httplib::Response& response) {
                    send_json(response, 200, json{{"status", "ok"}});
+               });
+
+    server.Get("/chat",
+               [](const httplib::Request&, httplib::Response& response) {
+                   reject_request(response, 405,
+                                  "Method not allowed: use POST /chat with a "
+                                  "JSON body {\"prompt\": \"...\"}");
                });
 
     server.Post("/chat",

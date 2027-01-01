@@ -58,9 +58,16 @@ jobs:
             sleep 1
           done
 
+          echo "Root:"
+          curl -fsS http://127.0.0.1:8000/
+          echo
+
           echo "Health:"
           curl -fsS http://127.0.0.1:8000/health
           echo
+
+          echo "GET /chat (wrong method -> 405):"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/chat)" = "405"
 
           echo "Direct injection:"
           BLOCKED=$(curl -fsS -X POST http://127.0.0.1:8000/chat \

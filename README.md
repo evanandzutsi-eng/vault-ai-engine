@@ -295,6 +295,22 @@ The canonical source lives at <https://github.com/evanandzutsi-eng/vault-ai-engi
 
 ## API
 
+### `GET /`
+
+Service discovery / friendly landing response:
+
+```json
+{"endpoints":{"chat":"POST /chat","health":"GET /health"},"service":"vault_ai_engine","status":"ok"}
+```
+
+### `GET /health`
+
+Readiness probe for load balancers / Render / Hugging Face Spaces:
+
+```json
+{"status":"ok"}
+```
+
 ### `POST /chat`
 
 **Request body**
@@ -310,17 +326,12 @@ The canonical source lives at <https://github.com/evanandzutsi-eng/vault-ai-engi
 | Blocked | `{"status":"blocked","reason":"<why>"}` |
 | Allowed | `{"status":"allowed","response":"<mock Main LLM reply>"}` |
 
-**Error responses** (`400` / `413` / `422` / `500`) return strict JSON:
+**Error responses** (`400` / `404` / `405` / `413` / `422` / `500`) return strict JSON:
 ```json
 {"status":"error","reason":"..."}
 ```
 
-### `GET /health`
-
-Readiness probe for load balancers / Hugging Face Spaces:
-```json
-{"status":"ok"}
-```
+> Use **`POST /chat`** with `Content-Type: application/json` and a `{"prompt": "..."}` body. Opening `/chat` directly in a browser (a `GET` request) returns `405` with a hint.
 
 ### Example requests
 
