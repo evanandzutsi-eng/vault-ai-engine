@@ -8,6 +8,7 @@
 #include <cstdlib>
 #include <ctime>
 #include <iomanip>
+#include <sstream>
 #include <iostream>
 #include <mutex>
 #include <string>
@@ -18,6 +19,7 @@ using nlohmann::json;
 using vault_ai_engine::FirewallResult;
 using vault_ai_engine::Metrics;
 using vault_ai_engine::VaultFirewall;
+using vault_ai_engine::MLClassifier;
 
 constexpr std::size_t kMaxPromptBytes = 32000;
 constexpr std::size_t kMaxRequestBodyBytes = 1024 * 1024;  // 1 MiB
@@ -134,6 +136,7 @@ void reject_request(httplib::Response& response, int status,
 int main() {
     VaultFirewall firewall;
     Metrics metrics;
+    MLClassifier ml;
     httplib::Server server;
 
     server.set_payload_max_length(kMaxRequestBodyBytes);
@@ -178,7 +181,7 @@ int main() {
                });
 
     server.Post("/chat",
-                [&firewall, &metrics](const httplib::Request& request,
+                [&firewall, &metrics, &ml](const httplib::Request& request,
                                       httplib::Response& response) {
                     const json body =
                         json::parse(request.body, nullptr, false);
@@ -218,12 +221,12 @@ int main() {
                     metrics.record_request();
 
                     const auto t0 = std::chrono::steady_clock::now();
-                    const FirewallResult result = firewall.scan(prompt);
+                    const FirewallResult result = firewall.scan(prompt, ml.available());
                     const auto t1 = std::chrono::steady_clock::now();
                     const double latency_ms =
                         std::chrono::duration<double, std::milli>(t1 - t0).count();
 
-                    if (result.blocked) {
+    if (result.blocked) {
                         metrics.record_blocked();
                         metrics.observe_latency_ms(latency_ms);
                         log_line("WARNING",
@@ -237,6 +240,35 @@ int main() {
                         return;
                     }
 
+                    // --- ML contextual check (Layer 5) ---
+                    // If the ML model is available, run inference on the allowed
+                    // prompt. A confidence above the threshold triggers a block.
+                    const double ml_confidence = ml.available()
+                                                      ? ml.infer(prompt)
+                                                      : 0.0;
+                    const bool ml_blocked = ml.available() &&
+                                          ml_confidence > 0.65;
+
+                    if (ml_blocked) {
+                        metrics.record_blocked();
+                        metrics.observe_latency_ms(latency_ms);
+                        // Format the log line inline since log_line(level, message) takes
+                        // only two arguments.
+                        std::ostringstream _log_msg;
+                        _log_msg << "Prompt ML-BLOCKED | confidence="
+                                 << std::fixed << std::setprecision(2) << ml_confidence
+                                 << " | length=" << (int)prompt.size();
+                        log_line("WARNING", _log_msg.str());
+                        send_json(response, 200,
+                                  json{{"status", "blocked"},
+                                       {"reason",
+                                        "ML contextual detection: "
+                                        "confidence " +
+                                            std::to_string(ml_confidence) +
+                                            " exceeds threshold 0.65"}});
+                        return;
+                    }
+
                     metrics.record_allowed();
                     metrics.observe_latency_ms(latency_ms);
                     log_line("INFO", "Prompt ALLOWED | length=" +
@@ -244,7 +276,9 @@ int main() {
                     send_json(response, 200,
                               json{{"status", "allowed"},
                                    {"response",
-                                    mock_llm_response(prompt)}});
+                                    ml.available() && ml_blocked
+                                        ? "ML-blocked"
+                                        : mock_llm_response(prompt)}});
                 });
 
     const char* host_env = std::getenv("VAULT_HOST");

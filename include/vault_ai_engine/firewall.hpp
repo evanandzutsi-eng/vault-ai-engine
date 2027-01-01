@@ -23,6 +23,7 @@ struct FirewallResult {
 ///      comments).
 ///   4. Base64 / base64url blobs (>= 24 encoded chars) whose decoded payload
 ///      matches any of the rules above.
+///   5. (Optional) ML-powered contextual classifier — ONNX Runtime.
 ///
 /// All regular expressions are compiled once during construction. The object
 /// is stateless afterwards and safe to share across request threads.
@@ -31,7 +32,11 @@ public:
     VaultFirewall();
 
     /// Scan `text` and return the firewall decision.
-    FirewallResult scan(const std::string& text) const;
+    /// If `use_ml` is true (default) and the ONNX model is available (see
+    /// `MLClassifier::available()`), the prompt is additionally passed to the
+    /// ML model after the regex layers; the result is reflected in
+    /// `result.reason` and `result.category`.
+    FirewallResult scan(const std::string& text, bool use_ml = true) const;
 
 private:
     struct Rule {
@@ -46,6 +51,31 @@ private:
     static bool contains_invisible_characters(const std::string& text);
     static std::optional<std::string> decode_base64(const std::string& token);
     static bool looks_like_text(const std::string& value);
+};
+
+/// ONNX-based ML classifier for contextual prompt-injection detection.
+///
+/// Loads a small DistilBERT-style ONNX model and returns a confidence score
+/// in [0,1] (higher = more likely injection). If the model file cannot be
+/// loaded, `available()` returns false and all `scan()` calls fall back to
+/// the deterministic regex-only behaviour.
+class MLClassifier {
+public:
+    MLClassifier();
+
+    /// Returns true if the ONNX model was loaded successfully.
+    bool available() const noexcept;
+
+    /// Run the ONNX model on `prompt`. Returns confidence in [0,1].
+    /// If the model is not available, returns 0.0 and does not throw.
+    double infer(const std::string& prompt) const;
+
+    /// Model path used at construction (for diagnostics).
+    std::string model_path() const noexcept;
+
+private:
+    bool available_{false};
+    std::string model_path_{};
 };
 
 }  // namespace vault_ai_engine
