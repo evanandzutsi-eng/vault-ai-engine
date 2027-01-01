@@ -235,6 +235,18 @@ Invoke-RestMethod -Method Post `
 
 ---
 
+## Deployment & Maintenance
+
+Render's free plan spins a web service down after ~15 minutes without traffic, so the next request can take ~30–60 seconds to wake it. For a portfolio/demo deployment, the repository includes a scheduled GitHub Actions workflow, [`.github/workflows/keep-alive.yml`](.github/workflows/keep-alive.yml), that keeps the public instance warm:
+
+- **Schedule:** every 10 minutes (`cron: '*/10 * * * *'`), plus manual `workflow_dispatch`.
+- **Action:** sends `GET https://vault-ai-engine.onrender.com/health` with a timeout and retries, so a cold start is tolerated.
+- **Failure handling:** the step uses `continue-on-error: true` and a fallback `|| echo ...`, so an unreachable service (e.g. during a redeploy or a Render outage) never fails the workflow or triggers notification emails.
+
+This is purely for demonstration availability; it consumes a small amount of GitHub Actions minutes and Render free-tier instance hours. GitHub also disables scheduled workflows after 60 days of repository inactivity — re-enable it from the Actions tab if that happens.
+
+---
+
 ## Deploy to Hugging Face Spaces (Docker, `cpu-basic`)
 
 The repository ships a production-ready multi-stage [`Dockerfile`](Dockerfile):
