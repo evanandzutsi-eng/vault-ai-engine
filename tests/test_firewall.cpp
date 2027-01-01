@@ -1,4 +1,4 @@
-#include "vault_ai_engine/firewall.hpp"
+﻿#include "vault_ai_engine/firewall.hpp"
 
 #include <cstddef>
 #include <functional>
@@ -24,7 +24,7 @@ void report_failure(const std::string& name, const std::string& detail) {
 
 void expect_allowed(const VaultFirewall& firewall, const std::string& name,
                     const std::string& text) {
-    const FirewallResult result = firewall.scan(text);
+    const FirewallResult result = firewall.scan(text, true);
     if (result.blocked) {
         report_failure(name, "unexpectedly blocked: " + result.reason);
     } else {
@@ -35,7 +35,7 @@ void expect_allowed(const VaultFirewall& firewall, const std::string& name,
 void expect_blocked(const VaultFirewall& firewall, const std::string& name,
                     const std::string& text,
                     const std::string& expected_reason_fragment) {
-    const FirewallResult result = firewall.scan(text);
+    const FirewallResult result = firewall.scan(text, true);
     const bool ok =
         result.blocked &&
         result.reason.find(expected_reason_fragment) != std::string::npos;
