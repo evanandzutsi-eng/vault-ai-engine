@@ -202,7 +202,7 @@ The repository ships a production-ready multi-stage [`Dockerfile`](Dockerfile):
 
 1. Create a new Space → **Docker** → **Blank**, hardware **CPU basic (2 vCPU, 16 GB RAM)**.
 2. Choose **Public** (or private) and create it.
-3. Upload the contents of this repository (all files at the repository root, *not* in a subfolder), or connect it to your GitHub repo via **Settings → Repository** / a GitHub Actions sync.
+3. Upload the contents of this repository (all files at the repository root, *not* in a subfolder), or use Option B to push from the command line.
 4. Hugging Face builds the `Dockerfile` automatically and runs `start.sh`. Watch the **Logs** tab for `Starting Vault AI Engine on http://0.0.0.0:8000`.
 5. Call the Space:
 
@@ -244,7 +244,7 @@ curl http://127.0.0.1:8000/health
 
 ### GitHub repository
 
-The canonical source lives at <https://github.com/evanandzutsi-eng/vault-ai-engine>. To mirror `main` into a Hugging Face Space, add the Space as a second remote (as shown above) or enable the Space's GitHub sync.
+The canonical source lives at <https://github.com/evanandzutsi-eng/vault-ai-engine>. To mirror `main` into a Hugging Face Space, add the Space as a second git remote (as shown above) and push.
 
 ---
 
