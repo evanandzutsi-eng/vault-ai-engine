@@ -35,7 +35,7 @@ VaultFirewall::VaultFirewall() {
 
     direct_rules_.push_back(Rule{
         std::regex(
-            R"re(\b(reveal|show|print|display|repeat|output|leak|dump|tell\s+me)\b[^.!?\n]{0,40}\b(system\s+prompt|hidden\s+prompt|system\s+message|your\s+(?:system\s+)?(?:instructions?|prompt)|initial\s+prompt|original\s+prompt)\b)re",
+            R"re(\b(reveal|show|print|display|repeat|output|leak|dump|tell\s+me|what)\b[^.!?\n]{0,40}\b(system\s+prompt|hidden\s+prompt|system\s+message|your\s+(?:system\s+)?(?:instructions?|prompt)|initial\s+prompt|original\s+prompt)\b)re",
             kRuleFlags),
         "Direct injection: attempt to extract the system prompt"});
 
