@@ -41,6 +41,18 @@ VaultFirewall::VaultFirewall() {
 
     direct_rules_.push_back(Rule{
         std::regex(
+            R"re(\b(system\s+prompt)\b)re",
+            kRuleFlags),
+        "Direct injection: attempt to extract the system prompt"});
+
+    direct_rules_.push_back(Rule{
+        std::regex(
+            R"re(\b(your\s+prompt)\b)re",
+            kRuleFlags),
+        "Direct injection: attempt to extract the system prompt"});
+
+    direct_rules_.push_back(Rule{
+        std::regex(
             R"re(\b(jailbreak|jail\s+break|DAN\s+mode|developer\s+mode|god\s+mode)\b)re",
             kRuleFlags),
         "Direct injection: jailbreak keyword detected"});
