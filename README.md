@@ -72,9 +72,11 @@ vault_ai_engine/
 ├── include/
 │   └── vault_ai_engine/
 │       └── firewall.hpp            # VaultFirewall + FirewallResult declarations
+├── public/
+│   └── index.html                  # Minimalist web console (vanilla HTML/CSS/JS)
 ├── src/
 │   ├── firewall.cpp                # Detection engine (stdlib only)
-│   └── main.cpp                    # cpp-httplib server, JSON API, logging, env config
+│   └── main.cpp                    # cpp-httplib server, static UI + JSON API, logging
 ├── tests/
 │   └── test_firewall.cpp           # Self-contained unit tests (17 CTest cases)
 ├── third_party/
@@ -297,11 +299,11 @@ The canonical source lives at <https://github.com/evanandzutsi-eng/vault-ai-engi
 
 ### `GET /`
 
-Service discovery / friendly landing response:
-
-```json
-{"endpoints":{"chat":"POST /chat","health":"GET /health"},"service":"vault_ai_engine","status":"ok"}
-```
+Serves the built-in web console (`public/index.html`): a single-column, dark,
+enterprise-style interface built with vanilla HTML, CSS, and JavaScript (no
+external frameworks or CDNs). It fetches `GET /health` on load for the live
+status indicator and calls `POST /chat` to display a `BLOCKED` or `ALLOWED`
+result. Cpp-httplib mounts `./public` at `/` via `set_mount_point`.
 
 ### `GET /health`
 

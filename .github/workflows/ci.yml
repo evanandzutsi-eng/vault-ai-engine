@@ -58,9 +58,11 @@ jobs:
             sleep 1
           done
 
-          echo "Root:"
-          curl -fsS http://127.0.0.1:8000/
-          echo
+          echo "Root UI:"
+          ROOT_HTML=$(curl -fsS http://127.0.0.1:8000/)
+          echo "$ROOT_HTML" | grep -q "Vault AI Engine"
+          echo "$ROOT_HTML" | grep -q "Analyze Prompt"
+          echo "$ROOT_HTML" | grep -q "Service online"
 
           echo "Health:"
           curl -fsS http://127.0.0.1:8000/health

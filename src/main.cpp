@@ -138,6 +138,13 @@ int main() {
     server.set_read_timeout(10, 0);
     server.set_write_timeout(10, 0);
 
+    // Serve the minimal web console (public/index.html) at the root.
+    if (!server.set_mount_point("/", "./public")) {
+        log_line("WARNING",
+                 "Static UI directory './public' not found; GET / will "
+                 "return 404");
+    }
+
     server.set_exception_handler(
         [](const httplib::Request&, httplib::Response& response,
            std::exception_ptr) {
@@ -160,17 +167,6 @@ int main() {
                                "HTTP " + std::to_string(status));
             }
         });
-
-    server.Get("/",
-               [](const httplib::Request&, httplib::Response& response) {
-                   send_json(
-                       response, 200,
-                       json{{"service", "vault_ai_engine"},
-                            {"status", "ok"},
-                            {"endpoints",
-                             json{{"health", "GET /health"},
-                                  {"chat", "POST /chat"}}}});
-               });
 
     server.Get("/health",
                [](const httplib::Request&, httplib::Response& response) {

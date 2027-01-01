@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="dark">
+<title>Vault AI Engine</title>
+<style>
+  :root {
+    --bg: #0a0d11;
+    --surface: #0f141a;
+    --surface-header: #0d1218;
+    --border: #222b36;
+    --border-strong: #2e3947;
+    --text: #e6ecf2;
+    --text-muted: #8b98a8;
+    --text-dim: #617080;
+    --accent: #2f6fd0;
+    --accent-hover: #2861b8;
+    --accent-active: #2254a0;
+    --accent-border: #3f7ad6;
+    --green: #46b45a;
+    --green-text: #7bd68a;
+    --green-bg: rgba(70, 180, 90, 0.10);
+    --green-border: rgba(70, 180, 90, 0.35);
+    --red: #e5534b;
+    --red-text: #ff8a82;
+    --red-bg: rgba(229, 83, 75, 0.10);
+    --red-border: rgba(229, 83, 75, 0.35);
+    --amber-text: #e0b866;
+    --amber-bg: rgba(201, 154, 60, 0.10);
+    --amber-border: rgba(201, 154, 60, 0.35);
+    --radius: 4px;
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  }
+
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .topbar {
+    background: var(--surface-header);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .topbar-inner {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 0 24px;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .brand-icon {
+    color: #a7b5c4;
+    flex-shrink: 0;
+    display: block;
+  }
+
+  .brand-name {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--text);
+    white-space: nowrap;
+  }
+
+  .status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+
+  .status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #5b6774;
+    flex-shrink: 0;
+  }
+
+  .status[data-state="online"] .status-dot {
+    background: var(--green);
+  }
+
+  .status[data-state="offline"] .status-dot {
+    background: var(--red);
+  }
+
+  .page {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 40px 24px 64px;
+  }
+
+  .page-header {
+    margin-bottom: 28px;
+  }
+
+  .page-header h1 {
+    margin: 0 0 8px;
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--text);
+  }
+
+  .subtitle {
+    margin: 0;
+    max-width: 620px;
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--text-muted);
+  }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+  }
+
+  .composer {
+    padding: 20px;
+  }
+
+  .field-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+
+  .field-label {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #9aa8b7;
+  }
+
+  .field-meta {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--text-dim);
+    font-variant-numeric: tabular-nums;
+  }
+
+  textarea {
+    display: block;
+    width: 100%;
+    min-height: 164px;
+    padding: 12px 14px;
+    resize: vertical;
+    background: #0b0f14;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.55;
+    outline: none;
+    transition: border-color 120ms ease;
+  }
+
+  textarea::placeholder {
+    color: #5d6a78;
+  }
+
+  textarea:focus {
+    border-color: #4b81c4;
+  }
+
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 14px;
+  }
+
+  .btn-primary {
+    appearance: none;
+    height: 38px;
+    padding: 0 18px;
+    border: 1px solid var(--accent-border);
+    border-radius: var(--radius);
+    background: var(--accent);
+    color: #ffffff;
+    font-family: var(--font-sans);
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: var(--accent-hover);
+  }
+
+  .btn-primary:active:not(:disabled) {
+    background: var(--accent-active);
+  }
+
+  .btn-primary:focus-visible {
+    outline: 2px solid #6aa5ec;
+    outline-offset: 2px;
+  }
+
+  .btn-primary:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  .hint {
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+
+  .output {
+    margin-top: 20px;
+  }
+
+  .output-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 42px;
+    padding: 10px 16px;
+    background: var(--surface-header);
+    border-bottom: 1px solid var(--border);
+    border-radius: var(--radius) var(--radius) 0 0;
+  }
+
+  .output-title {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #9aa8b7;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 8px;
+    border: 1px solid transparent;
+    border-radius: 3px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    line-height: 1.2;
+  }
+
+  .badge[hidden] {
+    display: none;
+  }
+
+  .badge-blocked {
+    color: var(--red-text);
+    background: var(--red-bg);
+    border-color: var(--red-border);
+  }
+
+  .badge-allowed {
+    color: var(--green-text);
+    background: var(--green-bg);
+    border-color: var(--green-border);
+  }
+
+  .badge-error {
+    color: var(--amber-text);
+    background: var(--amber-bg);
+    border-color: var(--amber-border);
+  }
+
+  .output-body {
+    padding: 16px;
+    min-height: 84px;
+    display: flex;
+    align-items: flex-start;
+  }
+
+  .output-placeholder {
+    font-size: 13.5px;
+    color: var(--text-dim);
+  }
+
+  .output-text {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.6;
+    color: #d6dfe8;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  @media (max-width: 560px) {
+    .topbar-inner {
+      padding: 0 16px;
+      height: 52px;
+    }
+
+    .page {
+      padding: 28px 16px 48px;
+    }
+
+    .composer {
+      padding: 16px;
+    }
+
+    .actions {
+      flex-wrap: wrap;
+    }
+
+    .status {
+      font-size: 12px;
+    }
+  }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <svg class="brand-icon" width="20" height="20" viewBox="0 0 24 24" fill="none"
+             stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+             stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3l7 3v5c0 4.4-2.9 8.1-7 9-4.1-.9-7-4.6-7-9V6l7-3z"/>
+          <path d="M9.5 12.2l1.8 1.8 3.4-3.6"/>
+        </svg>
+        <span class="brand-name">Vault AI Engine</span>
+      </div>
+      <div class="status" id="status" data-state="checking" aria-live="polite">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span id="status-text">Checking service...</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="page">
+    <section class="page-header">
+      <h1>Prompt Injection Firewall</h1>
+      <p class="subtitle">
+        Inspect a prompt before it reaches the model. Direct instruction overrides,
+        hidden HTML, zero-width characters, and base64-encoded payloads are blocked server-side.
+      </p>
+    </section>
+
+    <form id="prompt-form" class="panel composer" novalidate>
+      <div class="field-header">
+        <label class="field-label" for="prompt">Prompt</label>
+        <span class="field-meta" id="byte-count">0 / 32,000</span>
+      </div>
+      <textarea id="prompt" name="prompt" rows="7" spellcheck="false"
+                placeholder="Paste or type a prompt to analyze..." required></textarea>
+      <div class="actions">
+        <button type="submit" id="analyze-btn" class="btn-primary">Analyze Prompt</button>
+        <span class="hint">Ctrl + Enter to run</span>
+      </div>
+    </form>
+
+    <section class="panel output" aria-live="polite">
+      <div class="output-header">
+        <span class="output-title">Output</span>
+        <span class="badge" id="output-badge" hidden></span>
+      </div>
+      <div class="output-body" id="output-body">
+        <span class="output-placeholder">No analysis yet. Submit a prompt to inspect it.</span>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var MAX_PROMPT_BYTES = 32000;
+      var encoder = new TextEncoder();
+
+      var form = document.getElementById('prompt-form');
+      var promptInput = document.getElementById('prompt');
+      var byteCount = document.getElementById('byte-count');
+      var analyzeBtn = document.getElementById('analyze-btn');
+      var statusEl = document.getElementById('status');
+      var statusText = document.getElementById('status-text');
+      var outputBadge = document.getElementById('output-badge');
+      var outputBody = document.getElementById('output-body');
+
+      var busy = false;
+
+      function setStatus(state, text) {
+        statusEl.dataset.state = state;
+        statusText.textContent = text;
+      }
+
+      function checkHealth() {
+        fetch('/health', {
+          method: 'GET',
+          cache: 'no-store',
+          headers: { 'Accept': 'application/json' }
+        })
+          .then(function (response) {
+            if (!response.ok) {
+              throw new Error('health check failed');
+            }
+            return response.json();
+          })
+          .then(function (data) {
+            if (data && data.status === 'ok') {
+              setStatus('online', 'Service online');
+            } else {
+              throw new Error('unexpected health response');
+            }
+          })
+          .catch(function () {
+            setStatus('offline', 'Service unavailable');
+          });
+      }
+
+      function updateByteCount() {
+        var bytes = encoder.encode(promptInput.value).length;
+        byteCount.textContent = bytes.toLocaleString('en-US') + ' / 32,000';
+      }
+
+      function setBadge(kind, label) {
+        if (!kind) {
+          outputBadge.hidden = true;
+          outputBadge.className = 'badge';
+          outputBadge.textContent = '';
+          return;
+        }
+        outputBadge.hidden = false;
+        outputBadge.className = 'badge badge-' + kind;
+        outputBadge.textContent = label;
+      }
+
+      function renderMessage(text, placeholder) {
+        outputBody.replaceChildren();
+        var el = document.createElement(placeholder ? 'span' : 'p');
+        el.className = placeholder ? 'output-placeholder' : 'output-text';
+        el.textContent = text;
+        outputBody.appendChild(el);
+      }
+
+      function showResult(kind, label, text) {
+        setBadge(kind, label);
+        renderMessage(text, false);
+      }
+
+      function setBusy(nextBusy) {
+        busy = nextBusy;
+        analyzeBtn.disabled = nextBusy;
+        analyzeBtn.textContent = nextBusy ? 'Analyzing...' : 'Analyze Prompt';
+      }
+
+      function analyzePrompt() {
+        if (busy) {
+          return;
+        }
+
+        var prompt = promptInput.value.trim();
+        if (!prompt) {
+          showResult('error', 'ERROR', 'Enter a prompt before analyzing.');
+          promptInput.focus();
+          return;
+        }
+
+        if (encoder.encode(prompt).length > MAX_PROMPT_BYTES) {
+          showResult('error', 'ERROR', 'Prompt exceeds the 32,000-byte limit.');
+          return;
+        }
+
+        setBusy(true);
+        setBadge(null, '');
+        renderMessage('Analyzing prompt...', true);
+
+        fetch('/chat', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+          },
+          body: JSON.stringify({ prompt: prompt })
+        })
+          .then(function (response) {
+            return response.json().catch(function () { return null; });
+          })
+          .then(function (data) {
+            if (data && data.status === 'blocked') {
+              showResult('blocked', 'BLOCKED', data.reason || 'Prompt blocked by the firewall.');
+            } else if (data && data.status === 'allowed') {
+              showResult('allowed', 'ALLOWED', data.response || 'Prompt allowed.');
+            } else if (data && typeof data.reason === 'string') {
+              showResult('error', 'ERROR', data.reason);
+            } else {
+              showResult('error', 'ERROR', 'Request failed. Check the service status and try again.');
+            }
+          })
+          .catch(function () {
+            showResult('error', 'ERROR',
+              'Could not reach the Vault AI Engine service. Check your connection and try again.');
+          })
+          .finally(function () {
+            setBusy(false);
+          });
+      }
+
+      form.addEventListener('submit', function (event) {
+        event.preventDefault();
+        analyzePrompt();
+      });
+
+      promptInput.addEventListener('input', updateByteCount);
+      promptInput.addEventListener('keydown', function (event) {
+        if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+          event.preventDefault();
+          analyzePrompt();
+        }
+      });
+
+      updateByteCount();
+      checkHealth();
+      window.setInterval(checkHealth, 30000);
+    })();
+  </script>
+</body>
+</html>

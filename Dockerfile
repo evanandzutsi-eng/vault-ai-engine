@@ -49,6 +49,7 @@ RUN apt-get update \
 WORKDIR /app
 
 COPY --from=builder /src/build/vault_ai_engine /app/vault_ai_engine
+COPY public ./public
 COPY start.sh /app/start.sh
 
 RUN chmod +x /app/vault_ai_engine /app/start.sh \

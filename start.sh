@@ -14,5 +14,8 @@ fi
 export VAULT_HOST="${VAULT_HOST:-0.0.0.0}"
 export VAULT_PORT="${VAULT_PORT:-${PORT:-8000}}"
 
+# Serve static assets (./public) regardless of the launching directory.
+cd "${SCRIPT_DIR}"
+
 echo "[vault_ai_engine] starting on ${VAULT_HOST}:${VAULT_PORT}"
 exec "${BINARY}"
